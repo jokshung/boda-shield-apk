@@ -19,12 +19,12 @@ jobs:
           java-version: 21
       - name: Accept Android SDK Licenses
         run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-      - name: Install Capacitor & Add Android
+      - name: Install Capacitor & Background Geolocation Plugin
         run: |
-          npm install @capacitor/core @capacitor/android @capacitor/cli
+          npm install @capacitor/core@^7.0.0 @capacitor/android@^7.0.0 @capacitor/cli@^7.0.0 @capacitor-community/background-geolocation@^1.2.26
           npx cap add android
           npx cap sync android
-      - name: Add Location & Foreground Permissions
+      - name: Configure AndroidManifest Permissions & Foreground Service
         run: |
           python3 -c '
           p = "android/app/src/main/AndroidManifest.xml"
@@ -41,6 +41,9 @@ jobs:
               tag = f"<uses-permission android:name=\"{perm}\" />"
               if tag not in s:
                   s = s.replace("<application", tag + "\n    <application")
+          svc = "<service android:name=\"com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService\" android:enabled=\"true\" android:exported=\"false\" android:foregroundServiceType=\"location\" />"
+          if "BackgroundGeolocationService" not in s:
+              s = s.replace("</application>", "    " + svc + "\n    </application>")
           open(p, "w").write(s)
           '
       - name: Build Debug APK
