@@ -1,0 +1,24 @@
+{
+  "name": "Boda Shield Uganda",
+  "short_name": "BodaShield",
+  "description": "Uganda's Community Boda Rider & Motorcycle Protection Network",
+  "start_url": "/boda-shield/",
+  "scope": "/boda-shield/",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0f5132",
+  "icons": [
+    {
+      "src": "/boda-shield/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/boda-shield/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

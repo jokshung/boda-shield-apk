@@ -1,0 +1,8 @@
+{
+  "appId": "ug.bodashield.app",
+  "appName": "Boda Shield",
+  "webDir": "www",
+  "server": {
+    "url": "https://gracetools.org/boda-shield/"
+  }
+}

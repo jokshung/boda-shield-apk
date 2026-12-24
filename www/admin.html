@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boda Shield — Command Center</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f3f5f8; color: #1e293b; }
+    .ug-ribbon { height: 5px; background: linear-gradient(90deg, #000 0%, #000 33.3%, #facc15 33.3%, #facc15 66.6%, #dc2626 66.6%, #dc2626 100%); }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin: 0 0 18px; font-size: 22px; color: #0f5132; font-weight: 900; display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 14px 18px; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.05); border-top: 4px solid #0f5132; }
+    h3 { color: #0f172a; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: #fff; padding: 16px 18px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); }
+    .stat > div:first-child { font-size: 13px; font-weight: 700; color: #64748b; }
+    .stat .num { font-size: 28px; font-weight: 900; margin-top: 4px; color: #0f5132; }
+    .card { background: #fff; padding: 18px; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 4px 16px rgba(15,23,42,0.05); margin-bottom: 18px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid #e2e8f0; }
+    th { color: #475569; font-weight: 700; background: #f8fafc; }
+    .badge { padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 800; color: #fff; }
+    .ACTIVE { background: #16a34a; } .PAUSED { background: #d97706; } .OFFLINE { background: #64748b; }
+    .ALERT { background: #dc2626; }
+    input, button { padding: 10px 13px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 14px; }
+    input:focus { outline: none; border-color: #15803d; background: #fff; }
+    button { background: linear-gradient(135deg, #15803d, #0f5132); color: #fff; border: none; font-weight: 800; cursor: pointer; }
+    a { color: #0f5132; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="ug-ribbon"></div>
+
+<div id="adminLoginBox" style="max-width:380px;margin:60px auto;background:#fff;padding:26px;border-radius:16px;border:1px solid #e2e8f0;border-top:4px solid #0f5132;box-shadow:0 6px 24px rgba(15,23,42,0.08);">
+  <h2 style="margin-top:0;">🔐 Command Center Login</h2>
+  <input id="admUser" placeholder="Admin Username" style="width:100%;margin-bottom:10px;" />
+  <input id="admPass" type="password" placeholder="Admin Password" style="width:100%;margin-bottom:12px;" />
+  <button style="width:100%;padding:12px;" onclick="adminLogin()">Sign In</button>
+  <div id="admErr" style="color:#dc2626;font-weight:700;font-size:13px;margin-top:8px;"></div>
+</div>
+<div id="adminMainWrap" class="wrap" style="display:none;">
+
+  <h1>🛡️ Boda Shield Uganda — Command Center <div><button id="refreshBtn" type="button" onclick="manualRefresh()">↻ Refresh</button> <button style="background:#475569;" onclick="adminLogout()">Logout</button></div></h1>
+
+  <div class="grid">
+    <div class="stat"><div>Total Riders</div><div id="stTotal" class="num">0</div></div>
+    <div class="stat"><div>Active Shifts</div><div id="stActive" class="num" style="color:#4ade80;">0</div></div>
+    <div class="stat"><div>Paused Shifts</div><div id="stPaused" class="num" style="color:#fbbf24;">0</div></div>
+    <div class="stat"><div>Open Alerts</div><div id="stAlerts" class="num" style="color:#f87171;">0</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">🚨 Active Safety Alerts</h3>
+    <table>
+      <thead><tr><th>Rider</th><th>Plate</th><th>Trigger</th><th>Stage</th><th>Location</th><th>Triggered</th><th>Action</th></tr></thead>
+      <tbody id="alertsBody"><tr><td colspan="7">No active alerts</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">🏍️ Bind Hardware GPS Tracker / BLE Beacon to Bike</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input id="bindPlate" placeholder="Bike Plate (e.g. UFL 123A)" />
+      <input id="bindImei" placeholder="GPS Tracker IMEI (15 digits)" />
+      <input id="bindBle" placeholder="BLE Beacon MAC (optional)" />
+      <button onclick="bindHardware()">Save Hardware Link</button>
+    </div>
+    <div id="bindMsg" style="font-size:13px;color:#0f5132;font-weight:700;margin-top:8px;"></div>
+  </div>
+
+  
+  <div class="card">
+    <h3 style="margin-top:0;">📍 Uganda Stage Geofences (Safe Zones — Suppresses False Stationary Alarms)</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input id="stName" placeholder="Stage Name (e.g. Wandegeya Stage)" />
+      <input id="stDistrict" placeholder="District (e.g. Kampala)" />
+      <input id="stLat" type="number" step="any" placeholder="Latitude" style="width:130px;" />
+      <input id="stLng" type="number" step="any" placeholder="Longitude" style="width:130px;" />
+      <input id="stRadius" type="number" value="100" placeholder="Radius (m)" style="width:110px;" />
+      <input id="stChair" placeholder="Chairperson Phone" />
+      <button type="button" style="background:#0d9488;" onclick="captureStageGPS()">📍 Use My GPS</button>
+      <button type="button" onclick="addStage()">+ Add Stage</button>
+    </div>
+    <div id="stageMsg" style="font-size:13px;color:#0f5132;font-weight:700;margin-bottom:8px;"></div>
+    <table>
+      <thead><tr><th>Stage Name</th><th>District</th><th>Coordinates</th><th>Radius</th><th>Chairperson</th><th>Action</th></tr></thead>
+      <tbody id="stagesBody"><tr><td colspan="6">Loading stages...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">📍 Live Monitored Riders & Motorcycles</h3>
+    <table>
+      <thead><tr><th>Rider</th><th>Phone</th><th>Verification</th><th>Plate / IMEI</th><th>Shift</th><th>Battery</th><th>Phone GPS</th><th>Bike Tracker GPS</th></tr></thead>
+      <tbody id="ridersBody"><tr><td colspan="7">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+window.manualRefresh = async function() {
+  const btn = document.getElementById("refreshBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "↻ Refreshing..."; }
+  try {
+    await Promise.all([loadData(), loadStages()]);
+    if (btn) btn.textContent = "✓ Updated";
+  } catch (e) {
+    if (btn) btn.textContent = "⚠️ Error";
+  }
+  setTimeout(() => { if (btn) { btn.disabled = false; btn.textContent = "↻ Refresh"; } }, 1200);
+};
+
+const API = '/boda-shield/api/admin';
+let admToken = localStorage.getItem('bs_adm_token');
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${admToken}` };
+}
+
+async function adminLogin() {
+  const res = await fetch('/boda-shield/api/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: document.getElementById('admUser').value, password: document.getElementById('admPass').value })
+  });
+  const data = await res.json();
+  if (!res.ok) return (document.getElementById('admErr').textContent = data.error || 'Login failed');
+  admToken = data.token;
+  localStorage.setItem('bs_adm_token', admToken);
+  unlockAdmin();
+}
+
+function adminLogout() { localStorage.removeItem('bs_adm_token'); location.reload(); }
+
+function unlockAdmin() {
+  document.getElementById('adminLoginBox').style.display = 'none';
+  document.getElementById('adminMainWrap').style.display = 'block';
+  loadStages();
+  loadData();
+  setInterval(loadData, 10000);
+}
+
+async function loadData() {
+  const res = await fetch(`${API}/overview?_=${Date.now()}`, { headers: authHeaders(), cache: 'no-store' });
+  if (res.status === 401 || res.status === 403) return adminLogout();
+  const data = await res.json();
+  if (!data.success) return;
+
+  const riders = data.riders || [];
+  const alerts = data.alerts || [];
+  stTotal.textContent = riders.length;
+  stActive.textContent = riders.filter(r => r.shift_status === 'ACTIVE').length;
+  stPaused.textContent = riders.filter(r => r.shift_status === 'PAUSED').length;
+  stAlerts.textContent = alerts.length;
+
+  alertsBody.innerHTML = alerts.length ? alerts.map(a => `
+    <tr>
+      <td><strong>${a.full_name}</strong><br/><small>${a.phone}</small></td>
+      <td>${a.plate_number || '-'}</td>
+      <td>${a.trigger_reason}</td>
+      <td><span class="badge ALERT">${a.stage}</span></td>
+      <td>${a.lat ? `<a href="https://google.com{a.lat},${a.lng}" target="_blank">📍 ${a.lat}, ${a.lng}</a>` : 'N/A'}</td>
+      <td>${new Date(a.triggered_at).toLocaleTimeString()}</td>
+      <td><button style="background:#16a34a;" onclick="resolveAlert(${a.id})">Mark Safe</button></td>
+    </tr>
+  `).join('') : '<tr><td colspan="7" style="color:#64748b;">All riders safe. No active alerts.</td></tr>';
+
+  ridersBody.innerHTML = riders.length ? riders.map(r => `
+    <tr>
+      <td><strong>${r.full_name}</strong><br/><small>${r.home_stage || ''}</small></td>
+      <td>${r.phone}</td>
+      <td>${r.is_verified ? `<span class="badge ACTIVE">VERIFIED</span> <button style="background:#475569;padding:3px 7px;font-size:11px;" onclick="toggleVerify(${r.id},0)">Revoke</button>` : `<button style="background:#16a34a;padding:4px 8px;font-size:12px;" onclick="toggleVerify(${r.id},1)">✓ Verify Rider</button>`}</td>
+      <td>${r.plate_number || '-'}<br/><small style="color:#64748b;">IMEI: ${r.tracker_imei || 'None'}</small></td>
+      <td><span class="badge ${r.shift_status}">${r.shift_status}</span></td>
+      <td>${r.last_battery ?? '--'}%</td>
+      <td>${(Number(r.gps_enabled) === 0 || (r.shift_status === 'ACTIVE' && r.last_phone_ping && (Date.now() - new Date(r.last_phone_ping).getTime() > 60000))) ? `<span class="badge ALERT">📡 GPS OFF</span><br/>` : ''}${r.last_lat ? `<a href="https://google.com{r.last_lat},${r.last_lng}" target="_blank">${r.last_lat}, ${r.last_lng}</a>` : 'Waiting'}</td>
+      <td>${r.bike_lat ? `<a href="https://google.com{r.bike_lat},${r.bike_lng}" target="_blank">${r.bike_lat}, ${r.bike_lng}</a> (${r.speed_kmh} km/h)` : 'No tracker ping'}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="8">No riders registered yet.</td></tr>';
+}
+
+async function toggleVerify(riderId, state) {
+  await fetch(`${API}/verify-rider`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ rider_id: riderId, is_verified: state }) });
+  loadData();
+}
+
+async function resolveAlert(id) {
+  await fetch(`${API}/resolve-alert`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ alert_id: id }) });
+  loadData();
+}
+
+async function bindHardware() {
+  const res = await fetch(`${API}/bind-hardware`, {
+    method: 'POST', headers: authHeaders(),
+    body: JSON.stringify({ plate_number: bindPlate.value, tracker_imei: bindImei.value, ble_beacon_mac: bindBle.value })
+  });
+  const data = await res.json();
+  bindMsg.textContent = data.message || data.error;
+  loadData();
+}
+
+async function loadStages() {
+  const res = await fetch(`${API}/stages?_=${Date.now()}`, { headers: authHeaders(), cache: 'no-store' });
+  const data = await res.json();
+  if (!data.success) return;
+  stagesBody.innerHTML = (data.stages || []).map(s => `
+    <tr>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.district}</td>
+      <td><a href="https://google.com{s.lat},${s.lng}" target="_blank">${s.lat}, ${s.lng}</a></td>
+      <td>${s.radius_meters}m</td>
+      <td>${s.chairperson_phone || '-'}</td>
+      <td><button style="background:#dc2626;padding:4px 8px;font-size:12px;" onclick="deleteStage(${s.id})">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+function captureStageGPS() {
+  if (!navigator.geolocation) return alert('GPS not supported');
+  stageMsg.textContent = 'Capturing GPS coordinates...';
+  navigator.geolocation.getCurrentPosition(pos => {
+    stLat.value = pos.coords.latitude.toFixed(6);
+    stLng.value = pos.coords.longitude.toFixed(6);
+    stageMsg.textContent = 'GPS captured! Enter stage name & district, then click + Add Stage.';
+  }, () => { stageMsg.textContent = 'Could not capture GPS.'; }, { enableHighAccuracy: true });
+}
+
+async function addStage() {
+  const res = await fetch(`${API}/stages`, {
+    method: 'POST', headers: authHeaders(),
+    body: JSON.stringify({
+      name: stName.value, district: stDistrict.value,
+      lat: stLat.value, lng: stLng.value,
+      radius_meters: stRadius.value, chairperson_phone: stChair.value
+    })
+  });
+  const data = await res.json();
+  stageMsg.textContent = data.message || data.error;
+  if (data.success) { stName.value = ''; loadStages(); }
+}
+
+async function deleteStage(id) {
+  await fetch(`${API}/stages/${id}`, { method: 'DELETE', headers: authHeaders() });
+  loadStages();
+}
+
+if (admToken) unlockAdmin();
+</script>
+</body>
+</html>
