@@ -16,9 +16,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: yes | sdkmanager --licenses || true
       - name: Install Capacitor & Add Android
         run: |
-          npm install
+          npm install @capacitor/core @capacitor/android @capacitor/cli
           npx cap add android
           npx cap sync android
       - name: Add Location & Foreground Permissions
