@@ -4,5 +4,13 @@
   "webDir": "www",
   "server": {
     "url": "https://gracetools.org/boda-shield/"
+  },
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
   }
 }
